@@ -98,12 +98,18 @@ class PasswordGroups(SQLModel, table=True):
 # TODO: Add metadata and encryption
 class PasswordEntry(SQLModel, table=True):
     entry_id: uuid.UUID = Field(primary_key=True, default_factory=uuid.uuid4)
-    entry_name: str = Field(min_length=1, nullable=False, index=True)
+    title: str = Field(nullable=False, index=True)
 
-    entry_username: str = Field(nullable=False, index=True)
-    entry_password: str = Field(nullable=False)
+    username: str = Field(nullable=False, index=True)
+    password: str = Field(nullable=False)
     
-    entry_url: str = Field(nullable=False)
+    url: str = Field(nullable=False)
+    notes: str = Field(nullable=False)
+    
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc),
+        sa_column=Column(TZDateTime)
+    )
 
     group_id: uuid.UUID = Field(foreign_key='passwordgroups.group_id', ondelete='CASCADE')
     group: PasswordGroups = Relationship(

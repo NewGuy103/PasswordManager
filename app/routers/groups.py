@@ -23,8 +23,7 @@ async def create_group(data: GroupCreate, user: UserAuthDep, session: SessionDep
     if not await database.groups.check_group_exists(session, user.username, data.parent_id):
         raise HTTPException(status_code=400, detail="Parent group not found")
     
-    # Allow multiple groups with the same name, they will be referenced by their UUID anyway
-    group_created: GroupPublicModify | bool = await database.groups.create_group(
+    group_created: GroupPublicModify = await database.groups.create_group(
         session, user.username,
         data.group_name, parent_id=data.parent_id
     )
@@ -45,7 +44,7 @@ async def rename_group(
     group_id: CheckGroupValidDep, data: GroupRename, 
     user: UserAuthDep, session: SessionDep
 ) -> GroupPublicModify:
-    group_renamed: GroupPublicModify | bool = await database.groups.rename_group(
+    group_renamed: GroupPublicModify = await database.groups.rename_group(
         session, user.username, group_id, data.new_name
     )
     

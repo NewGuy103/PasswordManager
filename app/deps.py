@@ -44,7 +44,7 @@ async def get_current_user(session: 'SessionDep', token: str = Depends(oauth2_sc
 async def check_group_is_valid(
     session: 'SessionDep', user: 'UserAuthDep', 
     group_id: Annotated[uuid.UUID, Path()]
-) -> str:
+) -> uuid.UUID:
     group_exists: bool = await database.groups.check_group_exists(
         session, user.username, group_id
     )
@@ -54,9 +54,23 @@ async def check_group_is_valid(
     return group_id
 
 
+async def check_entry_is_valid(
+    session: 'SessionDep', user: 'UserAuthDep', 
+    entry_id: Annotated[uuid.UUID, Path()]
+) -> uuid.UUID:
+    entry_exists: bool = await database.entries.check_entry_id_valid(
+        session, user.username, entry_id
+    )
+    if not entry_exists:
+        raise HTTPException(status_code=400, detail="Provided entry_id is invalid")
+
+    return entry_id
+
+
 UserAuthDep = Annotated[UserInfo, Depends(get_current_user)]
 
 LoggerDep = Annotated[logging.Logger, Depends(get_logger)]
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 CheckGroupValidDep = Annotated[uuid.UUID, Depends(check_group_is_valid)]
+CheckEntryValidDep = Annotated[uuid.UUID, Depends(check_entry_is_valid)]

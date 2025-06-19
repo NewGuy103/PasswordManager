@@ -1,15 +1,16 @@
 import uuid
 
-from typing import Annotated
-from pydantic import BaseModel, Field, AnyUrl
+from pydantic import BaseModel, AnyUrl
 
 
 class EntryBase(BaseModel):
-    entry_name: Annotated[str, Field(min_length=1)]
-    entry_username: str
+    title: str
+    username: str
 
-    entry_password: str
-    entry_url: AnyUrl
+    password: str
+    url: AnyUrl
+
+    notes: str
 
 
 class EntryCreate(EntryBase):

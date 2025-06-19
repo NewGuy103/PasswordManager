@@ -19,7 +19,7 @@ from ..models.dbtables import Users, UserSessions, PasswordGroups, PasswordEntry
 from ..models.common import UserInfo
 from ..models.pwdcontext import pwd_context
 
-from ..models.entries import EntryPublicGet
+from ..models.entries import EntryPublicGet, EntryCreate, EntryUpdate
 from ..models.groups import GroupPublicGet, GroupPublicChildren, GroupPublicModify
 
 if typing.TYPE_CHECKING:
@@ -187,7 +187,7 @@ class SessionMethods:
 
         return session_token
     
-    async def get_token_info(self, session: AsyncSession, token: str) -> UserInfo | str:
+    async def get_token_info(self, session: AsyncSession, token: str) -> UserInfo:
         if not isinstance(token, str):
             raise TypeError("token is not a string")
         
@@ -245,7 +245,7 @@ class PasswordGroupMethods:
         self, session: AsyncSession, 
         username: str, group_name: str,
         parent_id: uuid.UUID | None = None
-    ) -> GroupPublicModify | bool:
+    ) -> GroupPublicModify:
         user: Users = await self.parent.get_user(session, username)
         if not user:
             raise ValueError("user does not exist")
@@ -262,7 +262,6 @@ class PasswordGroupMethods:
             parent_model = result2.one()
             existing_parent_id = parent_model.group_id
         else:
-            assert group_name == 'Root', 'Cannot create group without parent unless its Root'
             existing_parent_id = None
 
             result3 = await session.exec(
@@ -466,7 +465,7 @@ class PasswordGroupMethods:
         user: Users = await self.parent.get_user(session, username)
         if not user:
             raise ValueError("user does not exist")
-
+        
         result = await session.exec(
             select(PasswordGroups)
             .where(
@@ -510,8 +509,7 @@ class PasswordEntryMethods:
     async def create_entry(
         self, session: AsyncSession, 
         username: str, group_id: uuid.UUID,
-        entry_name: str, entry_username: str,
-        entry_password: str, entry_url: str
+        data: EntryCreate
     ) -> EntryPublicGet:
         user: Users = await self.parent.get_user(session, username)
         if not user:
@@ -528,16 +526,16 @@ class PasswordEntryMethods:
 
         # TODO: Encrypt password entries so its safer in the database
         new_entry = PasswordEntry(
-            entry_name=entry_name, entry_username=entry_username,
-            entry_password=entry_password, entry_url=entry_url,
-            group_id=group.group_id
+            title=data.title, username=data.username,
+            password=data.password, url=str(data.url),
+            notes=data.notes, group_id=group.group_id
         )
         session.add(new_entry)
 
         entry_public = EntryPublicGet(
-            entry_id=new_entry.entry_id, entry_name=entry_name,
-            entry_username=entry_username, entry_password=entry_password,
-            entry_url=entry_url, group_id=group_id
+            entry_id=new_entry.entry_id, title=data.title,
+            username=data.username, password=data.password,
+            notes=data.notes, url=data.url, group_id=group_id
         )
 
         await session.commit()
@@ -575,8 +573,8 @@ class PasswordEntryMethods:
         entries_public: list[EntryPublicGet] = []
         for entry, group in entries:
             entry_public = EntryPublicGet(
-                entry_name=entry.entry_name, entry_username=entry.entry_username,
-                entry_password=entry.entry_password, entry_url=entry.entry_url,
+                title=entry.title, username=entry.username,
+                password=entry.password, url=entry.url, notes=entry.notes,
                 entry_id=entry.entry_id, group_id=group.group_id
             )
             entries_public.append(entry_public)
@@ -599,10 +597,7 @@ class PasswordEntryMethods:
                 PasswordEntry.entry_id == entry_id
             )
         )
-        entry = result.one_or_none()
-
-        if not entry:
-            return False
+        entry = result.one()
 
         await session.delete(entry)
         await session.commit()
@@ -612,9 +607,41 @@ class PasswordEntryMethods:
     async def update_entry_data(
         self, session: AsyncSession, 
         username: str, entry_id: uuid.UUID,
-        entry_name: str, entry_username: str,
-        entry_password: str, entry_url: str
-    ) -> EntryPublicGet | bool:
+        data: EntryUpdate
+    ) -> EntryPublicGet:
+        user: Users = await self.parent.get_user(session, username)
+        if not user:
+            raise ValueError("user does not exist")
+
+        result = await session.exec(
+            select(PasswordEntry)
+            .join(PasswordGroups)
+            .where(
+                PasswordGroups.user_id == user.user_id,
+                PasswordEntry.entry_id == entry_id
+            )
+        )
+        entry = result.one()
+
+        entry.title = data.title
+        entry.username = data.username
+
+        entry.password = data.password
+        entry.url = str(data.url)
+
+        entry.notes = data.notes
+        session.add(entry)
+
+        entry_public = EntryPublicGet(
+            entry_id=entry.entry_id, title=data.title,
+            username=data.username, password=data.password,
+            url=data.url, notes=data.notes,
+            group_id=entry.group.group_id
+        )
+        await session.commit()
+        return entry_public
+
+    async def check_entry_id_valid(self, session: AsyncSession, username: str, entry_id: uuid.UUID) -> bool:
         user: Users = await self.parent.get_user(session, username)
         if not user:
             raise ValueError("user does not exist")
@@ -628,25 +655,10 @@ class PasswordEntryMethods:
             )
         )
         entry = result.one_or_none()
-
         if not entry:
             return False
         
-        entry.entry_name = entry_name
-        entry.entry_username = entry_username
-
-        entry.entry_password = entry_password
-        entry.entry_url = entry_url
-
-        session.add(entry)
-
-        entry_public = EntryPublicGet(
-            entry_id=entry.entry_id, entry_name=entry_name,
-            entry_username=entry_username, entry_password=entry_password,
-            entry_url=entry_url, group_id=entry.group.group_id
-        )
-        await session.commit()
-        return entry_public
-
+        return True
+    
 
 database: MainDatabase = MainDatabase(async_engine)
