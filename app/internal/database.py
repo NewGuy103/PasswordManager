@@ -524,10 +524,11 @@ class PasswordEntryMethods:
         )
         group = result.one()
 
+        url_or_none = str(data.url) if data.url else None
         # TODO: Encrypt password entries so its safer in the database
         new_entry = PasswordEntry(
             title=data.title, username=data.username,
-            password=data.password, url=str(data.url),
+            password=data.password, url=url_or_none,
             notes=data.notes, group_id=group.group_id
         )
         session.add(new_entry)
@@ -535,7 +536,8 @@ class PasswordEntryMethods:
         entry_public = EntryPublicGet(
             entry_id=new_entry.entry_id, title=data.title,
             username=data.username, password=data.password,
-            notes=data.notes, url=data.url, group_id=group_id
+            notes=data.notes, url=data.url, group_id=group_id,
+            created_at=new_entry.created_at
         )
 
         await session.commit()
@@ -575,7 +577,8 @@ class PasswordEntryMethods:
             entry_public = EntryPublicGet(
                 title=entry.title, username=entry.username,
                 password=entry.password, url=entry.url, notes=entry.notes,
-                entry_id=entry.entry_id, group_id=group.group_id
+                entry_id=entry.entry_id, group_id=group.group_id,
+                created_at=entry.created_at
             )
             entries_public.append(entry_public)
         
@@ -622,12 +625,13 @@ class PasswordEntryMethods:
             )
         )
         entry = result.one()
+        url_or_none = str(data.url) if data.url else None
 
         entry.title = data.title
         entry.username = data.username
 
         entry.password = data.password
-        entry.url = str(data.url)
+        entry.url = url_or_none
 
         entry.notes = data.notes
         session.add(entry)
@@ -636,7 +640,8 @@ class PasswordEntryMethods:
             entry_id=entry.entry_id, title=data.title,
             username=data.username, password=data.password,
             url=data.url, notes=data.notes,
-            group_id=entry.group.group_id
+            group_id=entry.group.group_id,
+            created_at=entry.created_at
         )
         await session.commit()
         return entry_public

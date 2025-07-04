@@ -103,7 +103,7 @@ class PasswordEntry(SQLModel, table=True):
     username: str = Field(nullable=False, index=True)
     password: str = Field(nullable=False)
     
-    url: str = Field(nullable=False)
+    url: str | None = Field(nullable=True)
     notes: str = Field(nullable=False)
     
     created_at: datetime = Field(

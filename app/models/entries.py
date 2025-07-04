@@ -1,6 +1,6 @@
 import uuid
 
-from pydantic import BaseModel, AnyUrl
+from pydantic import BaseModel, AnyUrl, AwareDatetime
 
 
 class EntryBase(BaseModel):
@@ -8,7 +8,7 @@ class EntryBase(BaseModel):
     username: str
 
     password: str
-    url: AnyUrl
+    url: AnyUrl | None
 
     notes: str
 
@@ -24,3 +24,4 @@ class EntryUpdate(EntryBase):
 class EntryPublicGet(EntryBase):
     entry_id: uuid.UUID
     group_id: uuid.UUID
+    created_at: AwareDatetime
