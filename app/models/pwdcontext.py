@@ -1,3 +1,3 @@
 from passlib.context import CryptContext
 
-pwd_context = CryptContext(schemes=['argon2'])
+pwd_context = CryptContext(schemes=["argon2"])

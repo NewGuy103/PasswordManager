@@ -24,11 +24,12 @@ class GroupPublicModify(GroupPublic):
     """
     Leave out `child_groups` list for operations like create and rename.
     """
+
     pass
 
 
 class GroupPublicGet(GroupPublic):
-    child_groups: list['GroupPublicChildren']
+    child_groups: list["GroupPublicChildren"]
 
 
 # Leave out child_groups intentionally

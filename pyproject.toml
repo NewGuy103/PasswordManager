@@ -17,4 +17,12 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=8.3.5",
+    "ruff>=0.12.3",
 ]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["F", "E", "W", "UP", "B", "S"]
+ignore = ["S101", "B011", "E501", "UP046", "UP007", "S110"]

@@ -12,12 +12,13 @@ from .models.common import UserInfo
 from .internal.database import async_engine, database
 
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl='/api/auth/token')
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/token")
 InvalidCredentialsExc = HTTPException(
     status_code=status.HTTP_401_UNAUTHORIZED,
     detail="Invalid authentication credentials",
     headers={"WWW-Authenticate": "Bearer"},
 )
+
 
 async def get_session():
     async with AsyncSession(async_engine) as session:
@@ -26,10 +27,10 @@ async def get_session():
 
 @lru_cache
 def get_logger():
-    return logging.getLogger('password_manager')
+    return logging.getLogger("password_manager")
 
 
-async def get_current_user(session: 'SessionDep', token: str = Depends(oauth2_scheme)) -> UserInfo:
+async def get_current_user(session: "SessionDep", token: str = Depends(oauth2_scheme)) -> UserInfo:
     if not token:
         raise InvalidCredentialsExc
 
@@ -42,12 +43,9 @@ async def get_current_user(session: 'SessionDep', token: str = Depends(oauth2_sc
 
 
 async def check_group_is_valid(
-    session: 'SessionDep', user: 'UserAuthDep', 
-    group_id: Annotated[uuid.UUID, Path()]
+    session: "SessionDep", user: "UserAuthDep", group_id: Annotated[uuid.UUID, Path()]
 ) -> uuid.UUID:
-    group_exists: bool = await database.groups.check_group_exists(
-        session, user.username, group_id
-    )
+    group_exists: bool = await database.groups.check_group_exists(session, user.username, group_id)
     if not group_exists:
         raise HTTPException(status_code=400, detail="Provided group_id is invalid")
 
@@ -55,12 +53,9 @@ async def check_group_is_valid(
 
 
 async def check_entry_is_valid(
-    session: 'SessionDep', user: 'UserAuthDep', 
-    entry_id: Annotated[uuid.UUID, Path()]
+    session: "SessionDep", user: "UserAuthDep", entry_id: Annotated[uuid.UUID, Path()]
 ) -> uuid.UUID:
-    entry_exists: bool = await database.entries.check_entry_id_valid(
-        session, user.username, entry_id
-    )
+    entry_exists: bool = await database.entries.check_entry_id_valid(session, user.username, entry_id)
     if not entry_exists:
         raise HTTPException(status_code=400, detail="Provided entry_id is invalid")
 
