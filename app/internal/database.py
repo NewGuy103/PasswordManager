@@ -20,7 +20,7 @@ from ..models.common import UserInfo
 from ..models.pwdcontext import pwd_context
 
 from ..models.entries import EntryPublicGet, EntryCreate, EntryUpdate
-from ..models.groups import GroupPublicGet, GroupPublicChildren, GroupPublicModify
+from ..models.groups import GroupPublicGet, GroupPublicChildren
 
 if typing.TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncEngine
@@ -235,7 +235,7 @@ class PasswordGroupMethods:
 
     async def create_group(
         self, session: AsyncSession, username: str, group_name: str, parent_id: uuid.UUID | None = None
-    ) -> GroupPublicModify:
+    ) -> GroupPublicGet:
         user: Users = await self.parent.get_user(session, username)
         if not user:
             raise ValueError("user does not exist")
@@ -268,12 +268,49 @@ class PasswordGroupMethods:
         )
         session.add(new_group)
 
-        group_public = GroupPublicModify(group_name=group_name, parent_id=parent_id, group_id=new_group.group_id)
+        group_public = GroupPublicGet(group_name=group_name, parent_id=parent_id, group_id=new_group.group_id)
 
         await session.commit()
         return group_public
 
-    async def get_children_of_root(self, session: AsyncSession, username: str) -> GroupPublicGet:
+    async def get_root_info(self, session: AsyncSession, username: str) -> GroupPublicGet:
+        user: Users = await self.parent.get_user(session, username)
+        if not user:
+            raise ValueError("user does not exist")
+
+        result = await session.exec(
+            select(PasswordGroups).where(PasswordGroups.user_id == user.user_id, PasswordGroups.is_root == true())
+        )
+        root_group = result.one()
+
+        model = GroupPublicGet(
+            group_name=root_group.group_name,
+            parent_id=None,
+            group_id=root_group.group_id
+        )
+        return model
+
+    async def get_group_info(self, session: AsyncSession, username: str, group_id: uuid.UUID) -> GroupPublicGet:
+        user: Users = await self.parent.get_user(session, username)
+        if not user:
+            raise ValueError("user does not exist")
+
+        result = await session.exec(
+            select(PasswordGroups).where(PasswordGroups.user_id == user.user_id, PasswordGroups.group_id == group_id)
+        )
+        group = result.one()
+
+        if group.is_root:
+            return await self.get_root_info(session, username)
+
+        model = GroupPublicGet(
+            group_name=group.group_name,
+            parent_id=group.parent_id,
+            group_id=group.group_id
+        )
+        return model
+    
+    async def get_children_of_root(self, session: AsyncSession, username: str) -> list[GroupPublicChildren]:
         user: Users = await self.parent.get_user(session, username)
         if not user:
             raise ValueError("user does not exist")
@@ -291,13 +328,9 @@ class PasswordGroupMethods:
             )
             child_models.append(child_model)
 
-        model = GroupPublicGet(
-            group_name=root_group.group_name, parent_id=None, group_id=root_group.group_id, child_groups=child_models
-        )
+        return child_models
 
-        return model
-
-    async def get_children_of_group(self, session: AsyncSession, username: str, group_id: uuid.UUID) -> GroupPublicGet:
+    async def get_children_of_group(self, session: AsyncSession, username: str, group_id: uuid.UUID) -> list[GroupPublicChildren]:
         user: Users = await self.parent.get_user(session, username)
         if not user:
             raise ValueError("user does not exist")
@@ -320,11 +353,7 @@ class PasswordGroupMethods:
             )
             child_models.append(child_model)
 
-        model = GroupPublicGet(
-            group_name=group.group_name, parent_id=group.parent_id, group_id=group.group_id, child_groups=child_models
-        )
-
-        return model
+        return child_models
 
     async def delete_group(self, session: AsyncSession, username: str, group_id: uuid.UUID) -> bool:
         user: Users = await self.parent.get_user(session, username)
@@ -346,7 +375,7 @@ class PasswordGroupMethods:
 
     async def rename_group(
         self, session: AsyncSession, username: str, group_id: uuid.UUID, new_name: str
-    ) -> GroupPublicModify:
+    ) -> GroupPublicGet:
         user: Users = await self.parent.get_user(session, username)
         if not user:
             raise ValueError("user does not exist")
@@ -359,14 +388,14 @@ class PasswordGroupMethods:
         group.group_name = new_name
         session.add(group)
 
-        group_public = GroupPublicModify(group_name=new_name, parent_id=group.parent_id, group_id=group.group_id)
+        group_public = GroupPublicGet(group_name=new_name, parent_id=group.parent_id, group_id=group.group_id)
 
         await session.commit()
         return group_public
 
     async def move_to_new_parent(
         self, session: AsyncSession, username: str, group_id: uuid.UUID, new_parent_id: uuid.UUID
-    ) -> GroupPublicModify | bool:
+    ) -> GroupPublicGet | bool:
         user: Users = await self.parent.get_user(session, username)
         if not user:
             raise ValueError("user does not exist")
@@ -392,7 +421,7 @@ class PasswordGroupMethods:
         group.parent_id = parent_model.group_id
         session.add(group)
 
-        group_public = GroupPublicModify(
+        group_public = GroupPublicGet(
             group_name=group.group_name, parent_id=parent_model.group_id, group_id=group.group_id
         )
 

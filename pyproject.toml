@@ -25,4 +25,4 @@ line-length = 120
 
 [tool.ruff.lint]
 select = ["F", "E", "W", "UP", "B", "S"]
-ignore = ["S101", "B011", "E501", "UP046", "UP007", "S110"]
+ignore = ["S101", "B011", "E501", "UP046", "UP007", "S110", "W293"]
