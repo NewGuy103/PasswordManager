@@ -18,6 +18,7 @@ class GroupCreate(GroupBase):
 
 class GroupPublic(GroupBase):
     group_id: uuid.UUID
+    database_id: uuid.UUID
 
 
 class GroupPublicGet(GroupPublic):

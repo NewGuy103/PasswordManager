@@ -24,4 +24,5 @@ class EntryUpdate(EntryBase):
 class EntryPublicGet(EntryBase):
     entry_id: uuid.UUID
     group_id: uuid.UUID
+    database_id: uuid.UUID
     created_at: AwareDatetime

@@ -1,7 +1,7 @@
 import logging
 
 from contextlib import asynccontextmanager
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 
 from fastapi import FastAPI
 
@@ -12,7 +12,7 @@ from .routers import main
 
 
 @asynccontextmanager
-async def app_lifespan(app: FastAPI) -> AsyncIterator[None]:
+async def app_lifespan(app: FastAPI) -> AsyncGenerator[None]:
     await log_conf.setup_logging()
     logger: logging.Logger = logging.getLogger("password_manager")
 

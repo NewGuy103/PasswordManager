@@ -1,17 +1,16 @@
 from fastapi import APIRouter
-from . import auth, groups, utils, entries
+from . import auth, groups, utils, entries, pwdatabases
 
 router = APIRouter(prefix="/api")
 router.include_router(auth.router)
 
-# Groups stuff
-g_main_router = groups.router
-g_name_router = groups.group_router
+groups.group_router.include_router(entries.router)
+groups.router.include_router(groups.group_router)
 
-g_name_router.include_router(entries.router)
-g_main_router.include_router(groups.group_router)
+pwdatabases.router.include_router(pwdatabases.databases_router)
 
-router.include_router(g_main_router)
+router.include_router(groups.router)
+router.include_router(pwdatabases.router)
 
 # Utils/misc
 router.include_router(utils.router)

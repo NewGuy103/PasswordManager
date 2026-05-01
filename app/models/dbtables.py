@@ -33,7 +33,7 @@ class Users(UserBase, table=True):
     sessions: list["UserSessions"] = Relationship(
         back_populates="user", sa_relationship_kwargs={"lazy": "selectin"}, passive_deletes="all"
     )
-    groups: list["PasswordGroups"] = Relationship(
+    databases: list["PasswordDatabases"] = Relationship(
         back_populates="user", sa_relationship_kwargs={"lazy": "selectin"}, passive_deletes="all"
     )
 
@@ -49,15 +49,25 @@ class UserSessions(SQLModel, table=True):
     user: Users = Relationship(back_populates="sessions", sa_relationship_kwargs={"lazy": "selectin"})
 
 
+class PasswordDatabases(SQLModel, table=True):
+    database_id: uuid.UUID = Field(primary_key=True, default_factory=uuid.uuid4)
+
+    database_name: str = Field(min_length=1, nullable=False)
+    user_id: uuid.UUID = Field(foreign_key="users.user_id", ondelete="CASCADE")
+
+    user: Users = Relationship(back_populates="databases", sa_relationship_kwargs={"lazy": "selectin"})
+    groups: list["PasswordGroups"] = Relationship(
+        back_populates="database", sa_relationship_kwargs={"lazy": "selectin"}, passive_deletes="all"
+    )
+
+
 # Self referential model (https://docs.sqlalchemy.org/en/latest/orm/self_referential.html)
 class PasswordGroups(SQLModel, table=True):
     group_id: uuid.UUID = Field(primary_key=True, default_factory=uuid.uuid4)
     group_name: str = Field(min_length=1, nullable=False, index=True)
 
-    user_id: uuid.UUID = Field(foreign_key="users.user_id", ondelete="CASCADE")
+    database_id: uuid.UUID = Field(foreign_key="passworddatabases.database_id", ondelete="CASCADE")
     parent_id: uuid.UUID | None = Field(foreign_key="passwordgroups.group_id", ondelete="CASCADE")
-
-    is_root: bool = Field(default=False, nullable=False)
 
     # Self-referential relationships
     parent_group: Optional["PasswordGroups"] = Relationship(
@@ -68,10 +78,11 @@ class PasswordGroups(SQLModel, table=True):
         back_populates="parent_group", sa_relationship_kwargs={"lazy": "selectin"}, passive_deletes="all"
     )
 
+    # Relationships
     entries: list["PasswordEntry"] = Relationship(
         back_populates="group", sa_relationship_kwargs={"lazy": "selectin"}, passive_deletes="all"
     )
-    user: Users = Relationship(back_populates="groups", sa_relationship_kwargs={"lazy": "selectin"})
+    database: PasswordDatabases = Relationship(back_populates="groups", sa_relationship_kwargs={"lazy": "selectin"})
 
 
 # TODO: Add metadata and encryption
